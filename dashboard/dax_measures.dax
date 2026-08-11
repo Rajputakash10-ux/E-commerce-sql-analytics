@@ -1,0 +1,100 @@
+// ============================================================
+// E-Commerce Analytics - Power BI DAX Measures
+// Import these into Power BI Desktop
+// ============================================================
+
+// ─── EXECUTIVE KPIs ──────────────────────────────────────────
+
+Total Revenue =
+CALCULATE(
+    SUMX(orders, orders[total_amount]),
+    orders[status] <> "cancelled"
+)
+
+Total Orders =
+CALCULATE(
+    COUNTROWS(orders),
+    orders[status] <> "cancelled"
+)
+
+Total Customers =
+DISTINCTCOUNT(customers[customer_id])
+
+Avg Order Value =
+DIVIDE([Total Revenue], [Total Orders], 0)
+
+// ─── GROWTH METRICS ──────────────────────────────────────────
+
+Revenue MoM % =
+VAR CurrentMonth = [Total Revenue]
+VAR PrevMonth =
+    CALCULATE(
+        [Total Revenue],
+        DATEADD(monthly_revenue[month], -1, MONTH)
+    )
+RETURN
+    DIVIDE(CurrentMonth - PrevMonth, PrevMonth, 0) * 100
+
+Revenue YoY % =
+VAR CurrentYear = [Total Revenue]
+VAR PrevYear =
+    CALCULATE(
+        [Total Revenue],
+        DATEADD(monthly_revenue[month], -1, YEAR)
+    )
+RETURN
+    DIVIDE(CurrentYear - PrevYear, PrevYear, 0) * 100
+
+// ─── CUSTOMER METRICS ────────────────────────────────────────
+
+Avg Customer LTV =
+AVERAGE(customer_ltv[lifetime_value])
+
+Repeat Customer Rate % =
+VAR RepeatCustomers =
+    COUNTROWS(
+        FILTER(customer_ltv, customer_ltv[total_orders] > 1)
+    )
+VAR TotalCustomers = COUNTROWS(customer_ltv)
+RETURN
+    DIVIDE(RepeatCustomers, TotalCustomers, 0) * 100
+
+// ─── PRODUCT METRICS ─────────────────────────────────────────
+
+Return Rate % =
+DIVIDE(
+    SUM(return_analysis[returns]),
+    SUM(top_products[units_sold]),
+    0
+) * 100
+
+Avg Product Rating =
+AVERAGE(top_products[avg_rating])
+
+// ─── SHIPPING METRICS ────────────────────────────────────────
+
+Delivery Success Rate % =
+DIVIDE(
+    SUM(shipping_performance[delivered]),
+    SUM(shipping_performance[shipments]),
+    0
+) * 100
+
+Avg Delivery Days =
+AVERAGE(shipping_performance[avg_delivery_days])
+
+// ─── CONDITIONAL FORMATTING ──────────────────────────────────
+
+Revenue Color =
+SWITCH(
+    TRUE(),
+    [Revenue MoM %] > 10, "#27AE60",   // Green
+    [Revenue MoM %] > 0,  "#F39C12",   // Orange
+    "#E74C3C"                           // Red
+)
+
+// ─── DYNAMIC TITLE ───────────────────────────────────────────
+
+Dashboard Title =
+"E-Commerce Analytics | " &
+FORMAT(TODAY(), "MMMM YYYY")
